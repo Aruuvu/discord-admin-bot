@@ -1,6 +1,6 @@
 import type { Client } from 'discord.js';
 import { REST, Routes } from 'discord.js';
-import { getSavedPresence, applyPresence, defaultPresence } from '../services/presence-service';
+import { applyPresence, defaultPresence } from '../services/presence-service';
 import { commandJson } from '../core/command-loader';
 import type { AppConfig } from '../core/config';
 
@@ -23,7 +23,6 @@ export function onReady(client: Client, config: AppConfig): void {
     } catch (e) {
       console.error('Failed to register slash commands:', e instanceof Error ? e.message : e);
     }
-    const saved = getSavedPresence();
-    applyPresence(client, saved ?? defaultPresence());
+    applyPresence(client, defaultPresence());
   });
 }

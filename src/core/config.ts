@@ -2,7 +2,7 @@ import 'dotenv/config';
 export interface AppConfig {
   token: string; clientId: string; guildId?: string; botOwnerId: string;
   databasePath: string; webhookEncryptionKey?: string;
-  defaultStatus: string; defaultActivityType: string; defaultActivityText: string;
+  defaultStatus: string; defaultActivityType: string; defaultActivityText: string; defaultStreamingUrl: string;
   confirmExpiryMs: number; dmCooldownSeconds: number;
 }
 function required(name: string): string {
@@ -20,6 +20,7 @@ export function loadConfig(): AppConfig {
     defaultStatus: process.env.DEFAULT_STATUS || 'online',
     defaultActivityType: process.env.DEFAULT_ACTIVITY_TYPE || 'playing',
     defaultActivityText: process.env.DEFAULT_ACTIVITY_TEXT || '',
+    defaultStreamingUrl: process.env.DEFAULT_STREAMING_URL?.trim() || '',
     confirmExpiryMs: Number(process.env.CONFIRM_EXPIRY_MS || 300000),
     dmCooldownSeconds: Number(process.env.DM_COOLDOWN_SECONDS || 30),
   };

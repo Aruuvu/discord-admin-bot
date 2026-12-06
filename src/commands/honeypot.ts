@@ -1,10 +1,10 @@
-import { SlashCommandBuilder } from 'discord.js';
+import { SlashCommandBuilder, EmbedBuilder } from 'discord.js';
 import type { BotCommand } from '../core/types';
 import { getDb } from '../database/connection';
 import { getHoneypotConfig, listHoneypotConfigs, upsertHoneypotConfig, getCount, resetCount, parseJsonList, type HoneypotConfig } from '../services/honeypot-service';
 import { audit } from '../database/repositories';
 import { askConfirmation } from '../utils/confirm';
-import { parseDuration } from '../utils/duration';
+import { parseDuration, formatDuration } from '../utils/duration';
 function defaultConfig(guildId: string, channelId: string): HoneypotConfig {
   return { guild_id: guildId, channel_id: channelId, enabled: 1, punishment: 'TIMEOUT', timeout_seconds: 600, threshold: 3, escalation: 'none', reset_seconds: 86400, custom_reason: 'Honey Pot violation', warn_first: 1, dm_notify: 1, dry_run: 0, exempt_roles: '[]', exempt_users: '[]' };
 }
@@ -29,7 +29,38 @@ const honeypot: BotCommand = {
     if (sub === 'setup') {
       const ch = i.options.getChannel('channel', true); const cfg = defaultConfig(i.guildId!, ch.id);
       upsertHoneypotConfig(cfg); audit(i.guildId, i.user.id, 'HONEYPOT_SETUP', 'success', { detail: `channel=${ch.id}` });
-      await i.reply({ content: `Honey Pot enabled for <#${ch.id}>.\nDefault: first violation is a warning, punishment TIMEOUT 10m after threshold 3, dry-run off. Use /honeypot configure to change it. Enabling KICK/BAN requires explicit confirmation via configure.`, ephemeral: true }); return;
+      // Post a public setup embed in the selected channel so members see
+      // this channel is monitored. A send failure must not undo the setup.
+      let embedMessageId: string | null = null;
+      try {
+        const textChannel = await i.guild!.channels.fetch(ch.id).catch(() => null);
+        if (!textChannel || !('send' in textChannel)) throw new Error('Channel is not a text channel the bot can send to.');
+        const embed = new EmbedBuilder()
+          .setTitle('Honey Pot Active')
+          .setDescription('This channel is monitored. Any message here from a non-exempt member counts as a Honey Pot violation and may trigger moderation action. Do not post here unless you are supposed to.')
+          .setColor(0xED4245)
+          .addFields(
+            { name: 'Status', value: cfg.enabled ? 'Enabled' : 'Disabled', inline: true },
+            { name: 'Punishment', value: cfg.punishment, inline: true },
+            { name: 'Timeout', value: formatDuration(cfg.timeout_seconds), inline: true },
+            { name: 'Threshold', value: `${cfg.threshold} violation${cfg.threshold === 1 ? '' : 's'}`, inline: true },
+            { name: 'First violation', value: cfg.warn_first ? 'Warning only' : cfg.punishment, inline: true },
+            { name: 'DM notification', value: cfg.dm_notify ? 'On' : 'Off', inline: true },
+            { name: 'Dry-run', value: cfg.dry_run ? 'On' : 'Off', inline: true },
+          )
+          .setFooter({ text: `Honey Pot • Configured by ${i.user.tag}` })
+          .setTimestamp(new Date());
+        const msg = await (textChannel as import('discord.js').TextChannel).send({ embeds: [embed] });
+        embedMessageId = msg.id;
+      } catch (e) {
+        console.error('Failed to send Honey Pot setup embed:', e instanceof Error ? e.message : e);
+      }
+      if (embedMessageId) {
+        await i.reply({ content: `Honey Pot enabled for <#${ch.id}>. Setup embed posted there (message ${embedMessageId}).\nDefault: first violation is a warning, punishment TIMEOUT 10m after threshold 3, dry-run off. Use /honeypot configure to change it. Enabling KICK/BAN requires explicit confirmation via configure.`, ephemeral: true });
+      } else {
+        await i.reply({ content: `Honey Pot enabled for <#${ch.id}> and the setup was saved, but I could not send the setup embed to <#${ch.id}> — check that the bot has Send Messages and Embed Links permission in that channel.\nDefault: first violation is a warning, punishment TIMEOUT 10m after threshold 3, dry-run off. Use /honeypot configure to change it.`, ephemeral: true });
+      }
+      return;
     }
     if (sub === 'remove') { const ch = i.options.getChannel('channel', true); getDb().prepare(`DELETE FROM honeypot_config WHERE guild_id=? AND channel_id=?`).run(i.guildId, ch.id); audit(i.guildId, i.user.id, 'HONEYPOT_REMOVE', 'success', { detail: `channel=${ch.id}` }); await i.reply({ content: `Honey Pot removed for <#${ch.id}>.`, ephemeral: true }); return; }
     if (sub === 'list') { const rows = listHoneypotConfigs(i.guildId!); await i.reply({ content: rows.length ? rows.map(r => `<#${r.channel_id}> — ${r.enabled ? 'enabled' : 'disabled'} • ${r.punishment} • threshold ${r.threshold}${r.dry_run ? ' • DRY-RUN' : ''}`).join('\n') : 'No Honey Pot channels configured.', ephemeral: true }); return; }

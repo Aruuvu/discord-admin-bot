@@ -29,6 +29,8 @@ DATABASE_PATH=./data/bot.db
 WEBHOOK_ENCRYPTION_KEY=<64 hex chars — generate with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))">
 DEFAULT_STATUS=online
 DEFAULT_ACTIVITY_TYPE=playing
+DEFAULT_ACTIVITY_TEXT=
+DEFAULT_STREAMING_URL=<Twitch/YouTube URL, only for streaming — leave empty otherwise>
 SUPPORT_SERVER_URL=<invite link to your main/support server, e.g. https://discord.gg/your-invite-code — leave empty to hide the "Join Main Server" button in /botinfo>
 CONFIRM_EXPIRY_MS=300000
 DM_COOLDOWN_SECONDS=30
@@ -47,10 +49,27 @@ unless you add a Volume.
 2. Set `DATABASE_PATH=/app/data/bot.db` in Variables.
 3. Redeploy.
 
-Without a volume, warnings, cases, Honey Pot counts and presence
-settings reset on every deploy.
+Without a volume, warnings, cases and Honey Pot counts reset on every
+deploy. Presence is set by variables, so it is not affected.
 
-## 5. Register the slash commands
+## 5. Presence (variables only)
+
+There is no presence command. Set these Railway Variables and redeploy
+to change what the bot is playing / its status:
+
+```
+DEFAULT_STATUS=online
+DEFAULT_ACTIVITY_TYPE=playing
+DEFAULT_ACTIVITY_TEXT=
+DEFAULT_STREAMING_URL=
+```
+
+`DEFAULT_STATUS`: `online` | `idle` | `dnd` | `invisible`.
+`DEFAULT_ACTIVITY_TYPE`: `playing` | `streaming` | `listening` |
+`watching` | `competing` | `none`.
+`DEFAULT_STREAMING_URL` is required for `streaming` (Twitch/YouTube).
+
+## 6. Register the slash commands
 
 The bot now registers its slash commands automatically on startup
 (`src/events/ready.ts`), so a Railway-only deploy is enough. Guild
@@ -73,7 +92,7 @@ If commands do not appear, check the Railway logs for login errors
 and that the bot was invited with `bot` + `applications.commands`
 scopes and Server Members + Message Content intents enabled.
 
-## 6. After it is online
+## 7. After it is online
 
 In Discord, as Server Owner:
 

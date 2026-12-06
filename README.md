@@ -18,7 +18,6 @@ single-instance), environment variables for secrets.
 | Webhooks (Admin+) | `/webhook create|edit|delete|send|list` |
 | Honey Pot (Admin+) | `/honeypot setup|remove|list|status|configure|count|reset|dryrun` |
 | Moderator DM (Moderator+) | `/dm send` |
-| Presence (Bot Owner only) | `/appstatus set|view|reset` |
 
 Access hierarchy: Bot Owner > Server Owner > Administrator > Moderator >
 Regular Member. Every command **and** every button/modal revalidates
@@ -68,7 +67,7 @@ See `.env.example`. Required: `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`,
 `BOT_OWNER_ID`. Optional: `DISCORD_GUILD_ID`, `DATABASE_PATH`
 (default `./data/bot.db`), `WEBHOOK_ENCRYPTION_KEY` (64 hex chars — required
 in production to encrypt stored webhook tokens), `DEFAULT_STATUS`,
-`DEFAULT_ACTIVITY_TYPE`, `DEFAULT_ACTIVITY_TEXT`, `CONFIRM_EXPIRY_MS`,
+`DEFAULT_ACTIVITY_TYPE`, `DEFAULT_ACTIVITY_TEXT`, `DEFAULT_STREAMING_URL`, `CONFIRM_EXPIRY_MS`,
 `DM_COOLDOWN_SECONDS`, `SUPPORT_SERVER_URL` (invite link to the main/support
 server, shown as the "Join Main Server" button in `/botinfo`; leave empty
 to hide that button).
@@ -85,18 +84,25 @@ uptime, bot ID and discord.js version, plus "Join Main Server" (only when
 `escalation` (`none`|`escalate`), `reset_period` (e.g. `24h`),
 `custom_reason`, `warn_first` (default true — below threshold is a warning
 only), `dm_notify`, `dry_run`, `exempt_role_add`, `exempt_user_add`.
+`/honeypot setup` also posts a public "Honey Pot Active" embed in the
+selected channel showing status, punishment, timeout, threshold,
+first-violation, DM notification and dry-run settings. If the bot cannot
+send it (missing Send Messages / Embed Links permission), the setup is
+still saved and the admin is told the embed could not be sent.
 Counts are per guild+channel+user, atomic (transaction), and reset after
 `reset_period` of inactivity. Each message ID is processed once
 (`honeypot_events` primary key). Bots, webhooks, and the Server Owner are
 never punished. Message edits are **not** violations (spec §6).
 
-## Presence
+## Presence (variables only — no presence command)
 
-`/appstatus set` is Bot Owner only. Status (`online|idle|dnd|invisible`)
-and activity (`playing|streaming|listening|watching|competing|none`) are
-separate fields. Streaming requires a Twitch/YouTube URL and activity text.
-Presence is persisted in SQLite and restored on restart; `/appstatus reset`
-restores the `.env` defaults.
+Presence is set ONLY via variables: `DEFAULT_STATUS`
+(`online|idle|dnd|invisible`), `DEFAULT_ACTIVITY_TYPE`
+(`playing|streaming|listening|watching|competing|none`),
+`DEFAULT_ACTIVITY_TEXT`, and `DEFAULT_STREAMING_URL` (Twitch/YouTube URL,
+required for streaming). Status and activity are separate fields.
+Change the variables in Railway and redeploy/restart the bot to apply.
+There is no command to change presence from Discord.
 
 ## Database
 
@@ -167,7 +173,7 @@ npm test   # vitest: duration parsing, embed validation, URL validation,
 src/
   core/        config, command-loader, types (pending confirmations)
   commands/    moderation, warnings, cases, utilities, embed, components,
-               webhook, honeypot, dm, appstatus, logs, staff, roles
+               webhook, honeypot, dm, logs, staff, roles
   services/    permission, moderation, notification, audit, honeypot, presence
   database/    connection, migrations (+ migrations/001_init.sql), repositories
   events/      ready, interaction-create, message-create, message-update

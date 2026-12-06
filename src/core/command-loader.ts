@@ -9,14 +9,13 @@ import { componentsCommands } from '../commands/components';
 import { webhookCommands } from '../commands/webhook';
 import { honeypotCommands } from '../commands/honeypot';
 import { dmCommands } from '../commands/dm';
-import { appstatusCommands } from '../commands/appstatus';
 import { logCommands } from '../commands/logs';
 import { staffCommands } from '../commands/staff';
 import { roleCommands } from '../commands/roles';
 export const allCommands: BotCommand[] = [
   ...moderationCommands, ...warningCommands, ...caseCommands, ...utilityCommands,
   ...embedCommands, ...componentsCommands, ...webhookCommands, ...honeypotCommands,
-  ...dmCommands, ...appstatusCommands, ...logCommands, ...staffCommands, ...roleCommands,
+  ...dmCommands, ...logCommands, ...staffCommands, ...roleCommands,
 ];
 export function loadCommands(collection: Collection<string, BotCommand>): void {
   for (const c of allCommands) {
