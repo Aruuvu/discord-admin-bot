@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 // Schema versioned via PRAGMA user_version. Migrations are idempotent CREATE TABLE IF NOT EXISTS.
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export function runMigrations(db: Database.Database): void {
   const current = (db.pragma('user_version') as number) || 0;
   db.exec(`
@@ -58,12 +58,22 @@ export function runMigrations(db: Database.Database): void {
   );
   CREATE TABLE IF NOT EXISTS presence_config (
     id INTEGER PRIMARY KEY CHECK (id = 1), status TEXT NOT NULL, activity_type TEXT NOT NULL,
-    activity_text TEXT NOT NULL DEFAULT '', streaming_url TEXT, updated_at INTEGER NOT NULL
+    activity_text TEXT NOT NULL DEFAULT '', streaming_url TEXT, details TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT '', large_image TEXT, large_text TEXT, small_image TEXT, small_text TEXT, updated_at INTEGER NOT NULL
   );
   CREATE TABLE IF NOT EXISTS dm_cooldowns (
     guild_id TEXT NOT NULL, moderator_id TEXT NOT NULL, last_sent INTEGER NOT NULL,
     PRIMARY KEY (guild_id, moderator_id)
   );
   `);
+  // v2: Rich Presence fields on presence_config (for existing v1 databases).
+  const cols = db.prepare(`PRAGMA table_info(presence_config)`).all() as { name: string }[];
+  const have = new Set(cols.map((c) => c.name));
+  const addCol = (name: string, def: string) => { if (!have.has(name)) db.exec(`ALTER TABLE presence_config ADD COLUMN ${name} ${def}`); };
+  addCol('details', `TEXT NOT NULL DEFAULT ''`);
+  addCol('state', `TEXT NOT NULL DEFAULT ''`);
+  addCol('large_image', `TEXT`);
+  addCol('large_text', `TEXT`);
+  addCol('small_image', `TEXT`);
+  addCol('small_text', `TEXT`);
   if (current < SCHEMA_VERSION) db.pragma(`user_version = ${SCHEMA_VERSION}`);
 }
