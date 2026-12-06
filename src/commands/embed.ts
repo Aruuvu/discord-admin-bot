@@ -59,10 +59,16 @@ const embed: BotCommand = {
       const e = msg.embeds[0];
       s.embed = { title: e.title ?? '', description: e.description ?? '', color: e.color ?? 0x5865f2, url: e.url ?? '', fields: e.fields.map(f => ({ name: f.name, value: f.value, inline: f.inline })) };
       s.channelId = channel.id; s.messageId = messageId;
+      // Discord rejects a modal text input with an empty prefilled value:
+      // never call setValue('') — only prefill when there is a value.
+      const titleInput = new TextInputBuilder().setCustomId('title').setLabel('Title').setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(256);
+      if (s.embed.title) titleInput.setValue(String(s.embed.title));
+      const descInput = new TextInputBuilder().setCustomId('description').setLabel('Description').setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(4096);
+      if (s.embed.description) descInput.setValue(String(s.embed.description));
       const modal = new ModalBuilder().setCustomId('embed:modal-basic').setTitle('Edit embed');
       modal.addComponents(
-        new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId('title').setLabel('Title').setStyle(TextInputStyle.Short).setRequired(false).setValue(String(s.embed.title || '')).setMaxLength(256)),
-        new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId('description').setLabel('Description').setStyle(TextInputStyle.Paragraph).setRequired(false).setValue(String(s.embed.description || '')).setMaxLength(4096)),
+        new ActionRowBuilder<TextInputBuilder>().addComponents(titleInput),
+        new ActionRowBuilder<TextInputBuilder>().addComponents(descInput),
       );
       await i.showModal(modal); return;
     }

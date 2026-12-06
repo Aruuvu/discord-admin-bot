@@ -69,7 +69,13 @@ See `.env.example`. Required: `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`,
 (default `./data/bot.db`), `WEBHOOK_ENCRYPTION_KEY` (64 hex chars — required
 in production to encrypt stored webhook tokens), `DEFAULT_STATUS`,
 `DEFAULT_ACTIVITY_TYPE`, `DEFAULT_ACTIVITY_TEXT`, `CONFIRM_EXPIRY_MS`,
-`DM_COOLDOWN_SECONDS`.
+`DM_COOLDOWN_SECONDS`, `SUPPORT_SERVER_URL` (invite link to the main/support
+server, shown as the "Join Main Server" button in `/botinfo`; leave empty
+to hide that button).
+
+`/botinfo` shows the bot's avatar, server count, total member count,
+uptime, bot ID and discord.js version, plus "Join Main Server" (only when
+`SUPPORT_SERVER_URL` is set) and "Invite Bot" link buttons.
 
 ## Honey Pot
 

@@ -29,6 +29,7 @@ DATABASE_PATH=./data/bot.db
 WEBHOOK_ENCRYPTION_KEY=<64 hex chars — generate with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))">
 DEFAULT_STATUS=online
 DEFAULT_ACTIVITY_TYPE=playing
+SUPPORT_SERVER_URL=<invite link to your main/support server, e.g. https://discord.gg/your-invite-code — leave empty to hide the "Join Main Server" button in /botinfo>
 CONFIRM_EXPIRY_MS=300000
 DM_COOLDOWN_SECONDS=30
 NODE_ENV=production

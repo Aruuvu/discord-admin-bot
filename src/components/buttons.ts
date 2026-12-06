@@ -123,11 +123,20 @@ async function handleEmbedButton(i: ButtonInteraction, arg: string): Promise<voi
   if (!await requireStaff(i, 'administrator')) return;
   const s = getEmbedSession(i.guildId!, i.user.id);
   if (arg === 'edit-basic') {
+    // Discord rejects a modal text input with an empty prefilled value:
+    // never call setValue('') — only prefill when there is a value.
+    const titleInput = new TextInputBuilder().setCustomId('title').setLabel('Title').setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(256);
+    if (s.embed.title) titleInput.setValue(String(s.embed.title));
+    const descInput = new TextInputBuilder().setCustomId('description').setLabel('Description').setStyle(TextInputStyle.Paragraph).setRequired(false).setMaxLength(4096);
+    if (s.embed.description) descInput.setValue(String(s.embed.description));
+    const colorValue = typeof s.embed.color === 'number' ? `#${s.embed.color.toString(16).padStart(6, '0')}` : '';
+    const colorInput = new TextInputBuilder().setCustomId('color').setLabel('Color (hex, e.g. #5865F2)').setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(7);
+    if (colorValue) colorInput.setValue(colorValue);
     const modal = new ModalBuilder().setCustomId('embed:modal-basic').setTitle('Edit embed');
     modal.addComponents(
-      new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId('title').setLabel('Title').setStyle(TextInputStyle.Short).setRequired(false).setValue(String(s.embed.title || '')).setMaxLength(256)),
-      new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId('description').setLabel('Description').setStyle(TextInputStyle.Paragraph).setRequired(false).setValue(String(s.embed.description || '')).setMaxLength(4096)),
-      new ActionRowBuilder<TextInputBuilder>().addComponents(new TextInputBuilder().setCustomId('color').setLabel('Color (hex, e.g. #5865F2)').setStyle(TextInputStyle.Short).setRequired(false).setValue('').setMaxLength(7)),
+      new ActionRowBuilder<TextInputBuilder>().addComponents(titleInput),
+      new ActionRowBuilder<TextInputBuilder>().addComponents(descInput),
+      new ActionRowBuilder<TextInputBuilder>().addComponents(colorInput),
     );
     await i.showModal(modal); return;
   }

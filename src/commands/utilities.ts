@@ -1,4 +1,4 @@
-import { SlashCommandBuilder, EmbedBuilder } from 'discord.js';
+import { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, version as discordJsVersion } from 'discord.js';
 import type { BotCommand } from '../core/types';
 const mk = (name: string, desc: string, access: 'administrator' | 'moderator', build: (b: SlashCommandBuilder) => unknown, exec: BotCommand['execute']): BotCommand => ({ requiredAccess: access, data: build(new SlashCommandBuilder().setName(name).setDescription(desc)) as BotCommand['data'], execute: exec });
 export const utilityCommands: BotCommand[] = [
@@ -31,8 +31,36 @@ export const utilityCommands: BotCommand[] = [
     await i.reply({ embeds: [emb], ephemeral: true });
   }),
   mk('botinfo', 'Show information about this bot.', 'administrator', b => b, async (i) => {
-    const c = i.client; const emb = new EmbedBuilder().setTitle('Bot info').addFields({ name: 'Tag', value: c.user?.tag ?? '?', inline: true }, { name: 'ID', value: c.user?.id ?? '?', inline: true }, { name: 'Servers', value: String(c.guilds.cache.size), inline: true }, { name: 'Uptime', value: `${Math.floor((c.uptime ?? 0) / 1000)}s`, inline: true }, { name: 'discord.js', value: 'v14 (current stable)', inline: true }).setColor(0x5865f2);
-    await i.reply({ embeds: [emb], ephemeral: true });
+    const c = i.client;
+    // Populate the guild cache so server/member counts are real, not just
+    // whatever happened to be cached at startup.
+    try { await c.guilds.fetch(); } catch { /* keep cached guilds on failure */ }
+    const guilds = [...c.guilds.cache.values()];
+    const totalMembers = guilds.reduce((n, g) => n + (g.memberCount ?? 0), 0);
+    const uptimeMs = c.uptime ?? 0;
+    const uptimeDays = Math.floor(uptimeMs / 86400000);
+    const uptimeHours = Math.floor((uptimeMs % 86400000) / 3600000);
+    const uptimeMinutes = Math.floor((uptimeMs % 3600000) / 60000);
+    const uptimeSeconds = Math.floor((uptimeMs % 60000) / 1000);
+    const uptime = uptimeDays > 0 ? `${uptimeDays}d ${uptimeHours}h ${uptimeMinutes}m` : uptimeHours > 0 ? `${uptimeHours}h ${uptimeMinutes}m ${uptimeSeconds}s` : `${uptimeMinutes}m ${uptimeSeconds}s`;
+    const emb = new EmbedBuilder()
+      .setTitle(c.user?.tag ?? 'Bot info')
+      .setThumbnail(c.user?.displayAvatarURL({ size: 256 }) ?? null)
+      .addFields(
+        { name: 'Servers', value: String(guilds.length), inline: true },
+        { name: 'Total members', value: String(totalMembers), inline: true },
+        { name: 'Uptime', value: uptime, inline: true },
+        { name: 'Bot ID', value: c.user?.id ?? '?', inline: true },
+        { name: 'discord.js', value: `v${discordJsVersion}`, inline: true },
+      )
+      .setColor(0x5865f2);
+    const buttons: ButtonBuilder[] = [];
+    const supportUrl = process.env.SUPPORT_SERVER_URL?.trim();
+    if (supportUrl) buttons.push(new ButtonBuilder().setLabel('Join Main Server').setStyle(ButtonStyle.Link).setURL(supportUrl));
+    const clientId = c.user?.id;
+    if (clientId) buttons.push(new ButtonBuilder().setLabel('Invite Bot').setStyle(ButtonStyle.Link).setURL(`https://discord.com/oauth2/authorize?client_id=${clientId}&scope=bot%20applications.commands&permissions=1099511627775`));
+    const components = buttons.length ? [new ActionRowBuilder<ButtonBuilder>().addComponents(buttons)] : [];
+    await i.reply({ embeds: [emb], components, ephemeral: true });
   }),
   mk('ping', 'Check the bot’s latency.', 'administrator', b => b, async (i) => {
     await i.reply({ content: `Pong! WebSocket heartbeat: ${i.client.ws.ping}ms.`, ephemeral: true });
