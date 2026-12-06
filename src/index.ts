@@ -24,7 +24,7 @@ async function main(): Promise<void> {
   });
   const commands = new Collection<string, BotCommand>();
   loadCommands(commands);
-  onReady(client);
+  onReady(client, config);
   registerInteractionHandler(client, commands);
   registerMessageCreate(client);
   registerMessageUpdate(client);

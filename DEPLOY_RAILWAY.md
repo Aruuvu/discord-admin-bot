@@ -51,8 +51,14 @@ settings reset on every deploy.
 
 ## 5. Register the slash commands
 
-Railway runs `npm start` only. Run the deploy step once, from your
-computer with the same variables in a local `.env`:
+The bot now registers its slash commands automatically on startup
+(`src/events/ready.ts`), so a Railway-only deploy is enough. Guild
+registration is instant if `DISCORD_GUILD_ID` is set.
+
+If you deployed before this fix, just redeploy in Railway — the
+commands should appear in your test server within a minute or two.
+You can also run the deploy step once manually from your computer
+with the same variables in a local `.env`:
 
 ```
 npm run deploy-commands
